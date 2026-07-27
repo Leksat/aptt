@@ -39,6 +39,7 @@ interface Options {
 
 export const timeLogEditorExtensions = ({ showLineNumbers, onOpenEntry }: Options): Extension[] => [
   ...(showLineNumbers ? [lineNumbers()] : []),
+  EditorView.lineWrapping,
   timeLogStateField,
   timeLogDecorationsPlugin,
   cmdDownState,
