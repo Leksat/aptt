@@ -11,16 +11,24 @@ pub fn spawn<R: Runtime>(app: AppHandle<R>) {
 
 #[cfg(target_os = "macos")]
 fn run<R: Runtime>(app: AppHandle<R>) {
-    use objc2_app_kit::NSPasteboard;
+    use objc2::rc::autoreleasepool;
+    use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 
     let mut last = NSPasteboard::generalPasteboard().changeCount();
     loop {
         thread::sleep(POLL_INTERVAL);
-        let current = NSPasteboard::generalPasteboard().changeCount();
-        if current != last {
-            last = current;
-            let _ = app.emit(CLIPBOARD_CHANGED_EVENT, ());
-        }
+        autoreleasepool(|_| {
+            let pasteboard = NSPasteboard::generalPasteboard();
+            let current = pasteboard.changeCount();
+            if current != last {
+                last = current;
+                let text = pasteboard
+                    .stringForType(unsafe { NSPasteboardTypeString })
+                    .map(|s| s.to_string())
+                    .unwrap_or_default();
+                let _ = app.emit(CLIPBOARD_CHANGED_EVENT, text);
+            }
+        });
     }
 }
 

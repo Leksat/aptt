@@ -1,5 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { runtime } from "./core/runtime";
@@ -21,9 +21,10 @@ const showAndFocus = Effect.gen(function* () {
   yield* window.showAndFocus;
 });
 
-const handleClipboardChange = Effect.gen(function* () {
+const handleClipboardChange = Effect.fn(function* (payload: unknown) {
+  const text = yield* Schema.decodeUnknown(Schema.String)(payload);
   const capture = yield* ClipboardCaptureService;
-  yield* capture.handleClipboardChange;
+  yield* capture.handleClipboardChange(text);
 });
 
 const HOTKEY = "cmd+alt+x";
@@ -46,8 +47,8 @@ const setupListen = Effect.tryPromise({
 
 const setupClipboardListen = Effect.tryPromise({
   try: () =>
-    listen("clipboard:changed", () => {
-      void runtime.runPromise(surfaced("clipboard:changed", handleClipboardChange));
+    listen<unknown>("clipboard:changed", (event) => {
+      void runtime.runPromise(surfaced("clipboard:changed", handleClipboardChange(event.payload)));
     }),
   catch: (cause) => cause,
 });

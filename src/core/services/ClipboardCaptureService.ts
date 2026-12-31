@@ -1,4 +1,3 @@
-import { readText } from "@tauri-apps/plugin-clipboard-manager";
 import {
   isPermissionGranted,
   requestPermission,
@@ -41,12 +40,8 @@ export class ClipboardCaptureService extends Effect.Service<ClipboardCaptureServ
           catch: (cause) => cause,
         }).pipe(Effect.ignore);
 
-      const doCapture = Effect.gen(function* () {
-        const raw = yield* Effect.tryPromise({
-          try: () => readText(),
-          catch: (cause) => cause,
-        }).pipe(Effect.orElseSucceed(() => ""));
-        const text = (raw ?? "").trim();
+      const doCapture = Effect.fn(function* (clipboardText: string) {
+        const text = clipboardText.trim();
         const backend = config.snapshot().backend;
         const id = text === "" ? null : backend.findTicketId(text);
         if (id === null) {
@@ -72,10 +67,10 @@ export class ClipboardCaptureService extends Effect.Service<ClipboardCaptureServ
       });
 
       return {
-        handleClipboardChange: Effect.gen(function* () {
-          const action = yield* trigger.process(Date.now());
+        handleClipboardChange: Effect.fn(function* (text: string) {
+          const action = yield* trigger.process(Date.now(), text);
           if (action === "capture") {
-            const success = yield* doCapture;
+            const success = yield* doCapture(text);
             if (success) yield* trigger.armSuccess;
           } else if (action === "showWindow") {
             yield* doShowWindow;

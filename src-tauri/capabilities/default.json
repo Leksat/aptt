@@ -18,7 +18,6 @@
     "global-shortcut:default",
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",
-    "clipboard-manager:allow-read-text",
     "window-state:default",
     "dialog:allow-confirm",
     "dialog:allow-message",
